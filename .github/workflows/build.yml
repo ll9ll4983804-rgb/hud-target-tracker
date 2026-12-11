@@ -8,6 +8,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '26.2'
+            fabric_api: '0.161.1+26.2'
+          - minecraft: '26.3'
+            fabric_api: '0.169.0+26.3'
+          - minecraft: '26.4'
+            fabric_api: '0.169.3+26.4'
 
     steps:
       - name: Checkout repository
@@ -19,20 +29,41 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Prepare Fabric 26.4 project
+      - name: Prepare Fabric project
+        env:
+          MC_VERSION: ${{ matrix.minecraft }}
+          FABRIC_API_VERSION: ${{ matrix.fabric_api }}
+        shell: bash
         run: |
-          set -e
-          git clone --depth 1 https://github.com/FabricMC/fabric-example-mod.git "$RUNNER_TEMP/fabric-template"
-          rm -rf "$RUNNER_TEMP/fabric-template/.git" "$RUNNER_TEMP/fabric-template/src"
-          mkdir -p "$RUNNER_TEMP/fabric-template/src/client/java/com/hudtargettracker"
-          mkdir -p "$RUNNER_TEMP/fabric-template/src/main/resources"
-          cp HudTargetTrackerMod.java "$RUNNER_TEMP/fabric-template/src/client/java/com/hudtargettracker/HudTargetTrackerMod.java"
-          cp src/main/resources/fabric.mod.json "$RUNNER_TEMP/fabric-template/src/main/resources/fabric.mod.json"
-          cd "$RUNNER_TEMP/fabric-template"
-          sed -i 's/^minecraft_version=.*/minecraft_version=26.4/' gradle.properties
-          sed -i 's/^loader_version=.*/loader_version=0.20.1/' gradle.properties
-          sed -i 's/^fabric_api_version=.*/fabric_api_version=0.169.3+26.4/' gradle.properties
-          sed -i 's/^version=.*/version=1.0.0/' gradle.properties
+          set -euo pipefail
+          project="$RUNNER_TEMP/fabric-template"
+          git clone --depth 1 https://github.com/FabricMC/fabric-example-mod.git "$project"
+          rm -rf "$project/.git" "$project/src"
+          mkdir -p "$project/src/client/java/com/hudtargettracker" "$project/src/main/resources"
+          cp HudTargetTrackerMod.java "$project/src/client/java/com/hudtargettracker/HudTargetTrackerMod.java"
+          cp src/main/resources/fabric.mod.json "$project/src/main/resources/fabric.mod.json"
+
+          # HUD callback has two parameters through 26.3, and one parameter in 26.4.
+          if [ "$MC_VERSION" = '26.4' ]; then
+            python3 - "$project/src/client/java/com/hudtargettracker/HudTargetTrackerMod.java" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          pattern = r"private static void renderTargetHud\(GuiGraphicsExtractor graphics,\s*net\.minecraft\.client\.DeltaTracker tickCounter\)"
+          source, count = re.subn(pattern, "private static void renderTargetHud(GuiGraphicsExtractor graphics)", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not adapt the HUD callback for Minecraft 26.4")
+          path.write_text(source)
+          PY
+          fi
+
+          sed -i "s/^minecraft_version=.*/minecraft_version=$MC_VERSION/" "$project/gradle.properties"
+          sed -i 's/^loader_version=.*/loader_version=0.20.1/' "$project/gradle.properties"
+          sed -i "s/^fabric_api_version=.*/fabric_api_version=$FABRIC_API_VERSION/" "$project/gradle.properties"
+          sed -i 's/^version=.*/version=1.0.0/' "$project/gradle.properties"
+          sed -i "s/\"minecraft\": \"~[^\"]*\"/\"minecraft\": \"~$MC_VERSION\"/" "$project/src/main/resources/fabric.mod.json"
 
       - name: Build with Gradle
         working-directory: ${{ runner.temp }}/fabric-template
@@ -43,9 +74,8 @@ jobs:
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
         with:
-          name: hud-target-tracker-26.4
+          name: hud-target-tracker-mc-${{ matrix.minecraft }}
           path: |
             ${{ runner.temp }}/fabric-template/build/libs/*.jar
             !${{ runner.temp }}/fabric-template/build/libs/*-sources.jar
           if-no-files-found: error
-          
