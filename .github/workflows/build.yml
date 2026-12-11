@@ -48,3 +48,4 @@ jobs:
             ${{ runner.temp }}/fabric-template/build/libs/*.jar
             !${{ runner.temp }}/fabric-template/build/libs/*-sources.jar
           if-no-files-found: error
+          
