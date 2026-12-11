@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "hudtargettracker",
+  "version": "${version}",
+  "name": "HUD Target Tracker",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.hudtargettracker.HudTargetTrackerMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*"
+  }
+}
