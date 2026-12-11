@@ -1,18 +1,18 @@
-package com.hudtargettracker;
+الحزمة com.hudtargettracker؛
 
-import java.util.Comparator;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+استيراد java.util.Comparator;
+استيراد net.fabricmc.api.ClientModInitializer;
+استيراد net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+استيراد net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+استيراد net.minecraft.client.Minecraft;
+استيراد net.minecraft.client.gui.GuiGraphicsExtractor;
+استيراد net.minecraft.client.player.LocalPlayer;
+استيراد net.minecraft.resources.Identifier;
+استيراد net.minecraft.world.entity.EquipmentSlot;
+استيراد net.minecraft.world.entity.player.Player;
+استيراد net.minecraft.world.item.ItemStack;
 
-/** Displays information about the nearest visible-in-world player without changing aim or input. */
+/** يعرض معلومات حول أقرب لاعب مرئي في العالم الافتراضي دون تغيير الهدف أو المدخلات. */
 public final class HudTargetTrackerMod implements ClientModInitializer {
     private static final String MOD_ID = "hudtargettracker";
     private static final double MAX_RANGE = 32.0;
@@ -26,30 +26,29 @@ public final class HudTargetTrackerMod implements ClientModInitializer {
         );
     }
 
-    private static void renderTargetHud(GuiGraphicsExtractor graphics,
-                                        net.minecraft.client.DeltaTracker tickCounter) {
+    private static void renderTargetHud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer self = client.player;
-        if (self == null || client.level == null || client.gui.screen() != null) {
-            return;
+        إذا كان (self == null || client.level == null || client.gui.screen() != null) {
+            إرجاع؛
         }
 
-        Player target = client.level.players().stream()
+        اللاعب المستهدف = client.level.players().stream()
                 .filter(player -> player != self && player.isAlive() && !player.isSpectator())
                 .filter(player -> self.distanceTo(player) <= MAX_RANGE)
                 .min(Comparator.comparingDouble(self::distanceTo))
                 .orElse(null);
-        if (target == null) {
-            return;
+        إذا كان (الهدف == فارغ) {
+            إرجاع؛
         }
 
-        double distance = self.distanceTo(target);
+        المسافة المزدوجة = المسافة إلى (الهدف)؛
         String heldItem = shortItemName(target.getItemBySlot(EquipmentSlot.MAINHAND));
         String[] lines = {
-                "Player: " + target.getName().getString(),
-                String.format("Distance: %.1f m", distance),
+                "اللاعب: " + target.getName().getString(),
+                String.format("المسافة: %.1f م", distance),
                 String.format("Health: %.1f / %.1f", target.getHealth(), target.getMaxHealth()),
-                "Armor: " + target.getArmorValue() + " | Hand: " + heldItem
+                "الدرع: " + target.getArmorValue() + " | اليد: " + heldItem
         };
 
         Minecraft mc = Minecraft.getInstance();
