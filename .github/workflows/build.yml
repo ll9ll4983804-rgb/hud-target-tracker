@@ -2,7 +2,7 @@ name: Build Fabric Mod
 
 on:
   push:
-    branches: [ "**" ]
+    branches: ["**"]
   workflow_dispatch:
 
 jobs:
@@ -17,14 +17,34 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
+          java-version: '25'
+
+      - name: Prepare Fabric 26.4 project
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/FabricMC/fabric-example-mod.git "$RUNNER_TEMP/fabric-template"
+          rm -rf "$RUNNER_TEMP/fabric-template/.git" "$RUNNER_TEMP/fabric-template/src"
+          mkdir -p "$RUNNER_TEMP/fabric-template/src/client/java/com/hudtargettracker"
+          mkdir -p "$RUNNER_TEMP/fabric-template/src/main/resources"
+          cp HudTargetTrackerMod.java "$RUNNER_TEMP/fabric-template/src/client/java/com/hudtargettracker/HudTargetTrackerMod.java"
+          cp src/main/resources/fabric.mod.json "$RUNNER_TEMP/fabric-template/src/main/resources/fabric.mod.json"
+          cd "$RUNNER_TEMP/fabric-template"
+          sed -i 's/^minecraft_version=.*/minecraft_version=26.4/' gradle.properties
+          sed -i 's/^loader_version=.*/loader_version=0.20.1/' gradle.properties
+          sed -i 's/^fabric_api_version=.*/fabric_api_version=0.169.3+26.4/' gradle.properties
+          sed -i 's/^version=.*/version=1.0.0/' gradle.properties
 
       - name: Build with Gradle
-        run: gradle build
+        working-directory: ${{ runner.temp }}/fabric-template
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
 
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
         with:
-          name: mod-jar
-          path: build/libs/*.jar
+          name: hud-target-tracker-26.4
+          path: |
+            ${{ runner.temp }}/fabric-template/build/libs/*.jar
+            !${{ runner.temp }}/fabric-template/build/libs/*-sources.jar
           if-no-files-found: error
