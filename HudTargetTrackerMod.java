@@ -26,7 +26,8 @@ public final class HudTargetTrackerMod implements ClientModInitializer {
         );
     }
 
-    private static void renderTargetHud(GuiGraphicsExtractor graphics) {
+    private static void renderTargetHud(GuiGraphicsExtractor graphics,
+                                        net.minecraft.client.DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer self = client.player;
         if (self == null || client.level == null || client.gui.screen() != null) {
